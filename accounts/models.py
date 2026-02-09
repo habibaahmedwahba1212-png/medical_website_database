@@ -1,10 +1,16 @@
 from django.db import models
-from django.contrib.auth.models import (
-    AbstractBaseUser,
-    BaseUserManager,
-    PermissionsMixin
-)
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 
+# =========================
+# Department Choices
+# =========================
+DEPARTMENT_CHOICES = (
+    ('DERMATOLOGY', 'Dermatology'),
+    ('NEUROLOGY', 'Neurology'),
+    ('GENERAL', 'General Medicine'),
+    ('CARDIOLOGY', 'Cardiology'),
+    ('ORTHOPEDICS', 'Orthopedics'),
+)
 # =========================
 # Role
 # =========================
@@ -14,7 +20,6 @@ class Role(models.Model):
 
     def __str__(self):
         return self.role_name
-
 
 # =========================
 # User Manager
@@ -42,23 +47,10 @@ class UserManager(BaseUserManager):
 class User(AbstractBaseUser, PermissionsMixin):
     username = models.CharField(max_length=100)
     email = models.EmailField(unique=True)
-
-    role = models.ForeignKey(
-        Role,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
-    )
-
+    role = models.ForeignKey(Role, on_delete=models.SET_NULL, null=True, blank=True)
     phone = models.CharField(max_length=20, blank=True)
     address = models.TextField(blank=True)
-
-    profile_image = models.ImageField(
-        upload_to="profiles/",
-        blank=True,
-        null=True
-    )
-
+    profile_image = models.ImageField(upload_to="profiles/", blank=True, null=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
 
@@ -69,8 +61,6 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.email
-
-
 # =========================
 # Authentication Token
 # =========================
@@ -92,9 +82,7 @@ class Patient(models.Model):
     user = models.OneToOneField(
         User,
         on_delete=models.CASCADE,
-        related_name="patient",
-        null=True,
-        blank=True
+        related_name="patient_profile"
     )
 
     first_name = models.CharField(max_length=100)
@@ -167,39 +155,36 @@ class PatientMedicalInfo(models.Model):
 
 
 # =========================
+# Hospital
+# =========================
+class Hospital(models.Model):
+    name = models.CharField(max_length=200)
+    address = models.TextField()
+    phone = models.CharField(max_length=20)
+    email = models.EmailField()
+    department = models.CharField(max_length=50, choices=DEPARTMENT_CHOICES, default='GENERAL')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+# =========================
 # Doctor
 # =========================
 class Doctor(models.Model):
-    user = models.OneToOneField(
-        User,
-        on_delete=models.CASCADE,
-        related_name="doctor",
-        null=True,
-        blank=True
-    )
-
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="doctor_profile")
+    hospital = models.ForeignKey(Hospital, on_delete=models.CASCADE, related_name="doctors")
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
-
     specialization = models.CharField(max_length=100)
-    department = models.CharField(max_length=100)
-
+    department = models.CharField(max_length=50, choices=DEPARTMENT_CHOICES)
     email = models.EmailField()
     phone = models.CharField(max_length=20)
-
-    personal_image = models.ImageField(
-        upload_to="doctors/",
-        blank=True,
-        null=True
-    )
-
+    personal_image = models.ImageField(upload_to="doctors/", blank=True, null=True)
     years_of_experience = models.PositiveIntegerField()
     license_number = models.CharField(max_length=100)
 
     def __str__(self):
         return f"Dr. {self.first_name} {self.last_name}"
-
-
 # =========================
 # Doctor Schedule
 # =========================
@@ -236,11 +221,7 @@ class Appointment(models.Model):
 
     appointment_date = models.DateField()
     appointment_time = models.TimeField()
-    status = models.CharField(
-        max_length=10,
-        choices=STATUS_CHOICES,
-        default="BOOKED"
-    )
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES)
 
 
 # =========================
@@ -279,7 +260,7 @@ class MedicalImage(models.Model):
     medical_record = models.ForeignKey(
         MedicalRecord,
         on_delete=models.CASCADE,
-        related_name="images"
+        related_name="medical_images"
     )
 
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE)
